@@ -152,17 +152,19 @@ for chunk_idx, current_chunk_input_items in enumerate(
 
     for i in range(len(to_process_df)):
         input_item = to_process_df.current_chunk_input_items[i].copy()  # Process a copy
+        input_item["prompt_token_nums"] = int(to_process_df.token_nums[i])
         input_item["model_input"] = to_process_df.prompts_for_vllm[i]
         input_item["messages_history_for_this_attempt"] = to_process_df.messages_lists_for_current_prompts[i]
 
         llm_response_text = vllm_outputs[i].outputs[0].text
         input_item["model_output"] = llm_response_text
+        input_item["output_token_nums"] = len(hf_tokenizer_for_chat_template.tokenize(llm_response_text))
         extracted_code = handler.extrac_code(llm_response_text)
         if extracted_code == "None" or extracted_code is None:
             input_item["full_code"] = "None"
         else:
             input_item["full_code"] = handler.problem_check(input_item["lean4_code"], extracted_code)
-        
+
         all_processed_records.append(input_item)
         all_inference_code_outputs.append({
             "problem_id": input_item["problem_id"],
@@ -172,7 +174,9 @@ for chunk_idx, current_chunk_input_items in enumerate(
             "model_input": input_item["model_input"],
             "messages_history_list": input_item["messages_history_for_this_attempt"],
             "model_output": input_item["model_output"],
-            "full_code": input_item["full_code"]
+            "full_code": input_item["full_code"],
+            "prompt_token_nums": input_item["prompt_token_nums"],
+            "output_token_nums": input_item["output_token_nums"],
         })
     
     print(F"Saving {chunk_idx}th trunk of round {args.correction_round} to {args.output_dir}")
